@@ -2,6 +2,8 @@
 # Run from the repository root with:
 #   docker compose --env-file .env.homelab -f deploy/docker-compose.homelab.yml up -d
 # This uses the documented home mode: no Cloudflare WARP and no NET_ADMIN.
+# The explicit bridge subnet avoids the HomeLab VLAN 192.168.68.0/24 and the
+# other Docker networks already present on LAB-NAS.
 name: tubehaus-homelab
 
 services:
@@ -43,3 +45,10 @@ services:
 volumes:
   tubehaus_homelab_data:
     name: tubehaus_homelab_data
+
+networks:
+  default:
+    name: tubehaus-homelab_default
+    ipam:
+      config:
+        - subnet: 172.41.0.0/24
