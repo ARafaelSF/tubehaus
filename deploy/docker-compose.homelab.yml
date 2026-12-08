@@ -1,0 +1,45 @@
+# TubeHaus for a private HomeLab LAN test.
+# Run from the repository root with:
+#   docker compose --env-file .env.homelab -f deploy/docker-compose.homelab.yml up -d
+# This uses the documented home mode: no Cloudflare WARP and no NET_ADMIN.
+name: tubehaus-homelab
+
+services:
+  web:
+    image: ghcr.io/biolend83/tubehaus-web:2.7.0
+    restart: unless-stopped
+    ports:
+      - "${TUBEHAUS_BIND_ADDRESS:-192.168.3.21}:${TUBEHAUS_PORT:-8796}:8080"
+    environment:
+      TUBEHAUS_AUTH: ${TUBEHAUS_AUTH:-accounts}
+    depends_on:
+      tubehaus:
+        condition: service_healthy
+
+  tubehaus:
+    image: ghcr.io/biolend83/tubehaus:2.7.0
+    init: true
+    restart: unless-stopped
+    environment:
+      HT_WARP: "0"
+      HT_PROXY: ${HT_PROXY:-}
+      HT_SUB_LANG: ${TUBEHAUS_SUB_LANG:-pt-BR}
+      TUBEHAUS_AUTH: ${TUBEHAUS_AUTH:-accounts}
+      HT_PUBLIC_URL: ${TUBEHAUS_URL:-http://192.168.3.21:8796}
+      HT_OIDC_ISSUER: ${TUBEHAUS_OIDC_ISSUER:-}
+      HT_OIDC_CLIENT_ID: ${TUBEHAUS_OIDC_CLIENT_ID:-}
+      HT_OIDC_CLIENT_SECRET: ${TUBEHAUS_OIDC_CLIENT_SECRET:-}
+      HT_OIDC_NAME: ${TUBEHAUS_OIDC_NAME:-}
+      HT_OIDC_ONLY: ${TUBEHAUS_OIDC_ONLY:-}
+    volumes:
+      - tubehaus_homelab_data:/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3010/api/p/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  tubehaus_homelab_data:
+    name: tubehaus_homelab_data
